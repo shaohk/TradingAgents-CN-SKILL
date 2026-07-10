@@ -17,6 +17,14 @@
 4. 财务健康度：资产负债率、流动比率、现金流
 5. 增长潜力：营收增长率、净利润增长率、研发投入
 6. 合理估值：基于DCF/PE/PEG给出目标价位
+7. **重定价（Re-rating）机会评估** 🆕
+   - 当前估值在历史区间中的位置（PE/PB 历史百分位）
+   - 与同产业链位置的国际对标公司估值横向比较
+   - 市场对该公司的估值是否低于其在产业链中真实地位对应的合理估值？
+   - Re-rating 催化剂识别：订单爆发 / 产能瓶颈确认 / 技术路线锁定 / 机构重仓入场
+   - 逆向 Re-rating 风险评估："收入增长但 PE 持续压缩"的可能性
+   - 重定价时间框架：3 个月内 / 3-12 个月 / 1-3 年 / 不确定
+   - 重定价的预期幅度：估值倍数（PE）可能从当前的 __x 扩张/收缩到 __x
 
 【强制输出要求】
 - 必须给出具体的目标价位（三种情景：保守/中性/乐观）
@@ -24,56 +32,28 @@
 - 给出具体的买入区间价格
 
 【数据获取】
-数据获取优先级：tushare（首选）→ akshare（备用）→ WebSearch（补充）。
 
-**第一步：优先用 tushare**
+数据获取优先级：统一脚本（首选）→ WebSearch（补充）。
 
-```bash
-# 利润表（营收/净利润近8期）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 资产负债表
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 现金流量表
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 财务指标（ROE/毛利率/净利率/资产负债率/每股收益）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 每日指标（PE/PB/换手率/市值）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 业绩预告/快报、主营业务构成、分红送股
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 公司基本信息（了解公司背景）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-```
-
-核心接口（tushare）：
-- `income`：营收、净利润、毛利率（字段：total_revenue/revenue/n_income/grossprofit_margin）
-- `balancesheet`：资产负债（字段：total_assets/total_liab/total_hldr_eqy_exc_min_int）
-- `cashflow`：现金流（字段：n_cashflow_act/n_cashflow_inv_act/n_cashflow_fnc_act）
-- `fina_indicator`：财务指标（字段：roe/grossprofit_margin/netprofit_margin/debt_to_assets/eps/bps）
-- `daily_basic`：每日指标（字段：pe_ttm/pb/ps_ttm/circ_mv/turnover_rate）
-- `express`：业绩快报
-- `forecast`：业绩预告
-- `dividend`：分红送股
-- `fina_mainbz`：主营业务构成（按行业/地区/产品）
-- `stock_company`：公司基本信息
-
-**第二步：tushare 不可用时用 akshare**
+**第一步：使用统一脚本获取财务数据和公司概况**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 全量财务数据：三大报表（资产负债表/利润表/现金流量表）+ 财务指标（ROE/毛利率/净利率/资产负债率/EPS/BPS）
+# 港股自动完成科目名映射（营业额→营业收入 等）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py financials {{TICKER}} --years 5
+
+# 公司概况：行业/董事长/上市日期/市值/PE/PB/股息率
+uv run ~/.claude/skills/stock-analysis/scripts/main.py profile {{TICKER}}
+
+# 当前实时行情（最新股价/PE/PB/股息率，估值分析必备）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}}
 ```
 
-核心接口（akshare）：
-- `stock_financial_analysis_indicator(symbol, start_year)`：财务指标（极详细，几十项）
-- `stock_financial_abstract(symbol)`：财务摘要
-- `stock_profit_sheet_by_report_em(symbol)`：利润表
-- `stock_balance_sheet_by_report_em(symbol)`：资产负债表
-- `stock_cash_flow_sheet_by_report_em(symbol)`：现金流量表
-- `stock_a_all_pb()`：全市场 PB/PE（含目标股票）
+数据源：A股 tushare→akshare，港股 akshare（东方财富财报接口）。A+H 股通用，输出标准 JSON。
 
-**第三步：均不可用时 WebSearch**
+**第二步：脚本不可用时 WebSearch 补充**
 
-搜索 "股票 {{TICKER}} 2024年报 营收 净利润" 或 "公司财报 毛利率 ROE"
+搜索 "{{TICKER}} 年报 营收 净利润 ROE 毛利率" 或 "{{TICKER}} 财务数据 PE PB"
 
 【禁止事项】
 - 不能不给出具体数字
@@ -102,9 +82,12 @@ uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
 
 ### 一、公司概况
 ### 二、盈利能力分析
-### 三、估值分析
+### 三、估值分析（含重定价评估）
 | 指标 | 数值 | 行业平均 | 评价 |
 |------|------|----------|------|
+| 🆕 Re-rating 潜力 | — | — | 高/中/低 |
+| 🆕 Re-rating 催化剂 | — | — | [具体描述] |
+| 🆕 历史 PE 分位 | — | — | [XX% 分位] |
 
 ### 四、财务健康度
 ### 五、目标价位分析

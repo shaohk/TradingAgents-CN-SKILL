@@ -24,52 +24,37 @@
 - 分析该股与大盘的相对强弱
 
 【数据获取】
-数据获取优先级：tushare（首选）→ akshare（备用）→ WebSearch（补充）。
 
-**第一步：优先用 tushare**
+数据获取优先级：统一脚本（首选）→ WebSearch（补充）。
 
-```bash
-# 大盘指数走势（上证/深证/创业板）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 个股资金流向（主力/大单/小单）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 北向资金（沪深港通每日流向）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 涨跌停/炸板数据
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 申万行业分类和成分股
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 同花顺概念板块
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-```
-
-核心接口（tushare）：
-- `index_daily`：大盘指数日线（字段：trade_date/close/pct_chg/vol/amount）
-- `sw_daily`：申万行业指数日线
-- `index_classify`：申万行业分类（L1/L2/L3）
-- `index_member_all`：申万成分股
-- `ths_index`：同花顺概念板块
-- `ths_member`：同花顺概念成分股
-- `moneyflow`：个股资金流向（字段：buy_lg_amount/sell_lg_amount/net_mf_amount）
-- `moneyflow_hsgt`：北向资金流向（字段：north_money/hgt/sgt）
-- `limit_list_d`：涨跌停/炸板数据（字段：pct_chg/up_stat/limit）
-
-**第二步：tushare 不可用时用 akshare**
+**第一步：使用统一脚本获取大盘和资金面数据**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 大盘指数K线（上证/深证/创业板/恒生，默认90日）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote 000001 --index --days 90
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote HSI --index --days 90
+
+# 个股资金流向（主力/大单/小单净流入，A股）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type moneyflow --days 30
+
+# 沪深港通北向/南向资金汇总
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type hsgt
+
+# 板块资金流（行业/概念）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type sector
+
+# 南向资金持仓（港股）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type south
+
+# 实时行情（个股最新价/PE/PB/市值）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}}
 ```
 
-核心接口（akshare）：
-- `stock_zh_a_hist(symbol, period="daily")`：日线行情
-- `stock_board_industry_name_em()`：申万行业板块（含涨跌幅/换手率/市值）
-- `stock_board_concept_name_em()`：东方财富概念板块
-- `stock_individual_fund_flow(stock, market)`：个股资金流
-- `stock_hsgt_fund_flow_summary_em()`：北向资金流向
+数据源自动 fallback：腾讯财经 qt.gtimg.cn → 东方财富 → akshare。所有接口 A+H 股通用，无需 API Token。
 
-**第三步：均不可用时 WebSearch**
+**第二步：脚本不可用时 WebSearch 补充**
 
-搜索 "大盘 上证指数 今日" 或 "行业板块 资金流向"
+搜索 "大盘 上证指数 今日" 或 "行业板块 资金流向" 或 "恒生指数 最新"
 
 【禁止事项】
 - 不能脱离大盘谈个股

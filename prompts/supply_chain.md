@@ -66,8 +66,19 @@
    - 关键材料的国产替代进度
    - 产业链转移案例（离开中国/进入中国）
 
+9. **产业链瓶颈（Chokepoint）识别** 🆕
+   - 识别产业链中供给最紧张、最不可替代的节点
+   - Chokepoint 的核心标准：全球能做几家？产能扩张周期多长？下游切换成本多高？
+   - 目标公司是否处于该 Chokepoint？如果不是，谁占据了它？
+   - 瓶颈节点的定价权量化评估（能否涨价传导？历史价格弹性如何？）
+   - "上游瓶颈 vs 终端品牌"的价值创造对比：哪个环节在攫取产业链最大利润？
+   - 该瓶颈在 3-5 年内是否会被技术变革绕过？（CPO/硅光子/ASIC等范式转移）
+   - 是否存在多源策略（multi-source）或下游垂直整合威胁？
+   - 瓶颈的稀缺定价溢价：市场是否已充分定价了该瓶颈的稀缺性？
+
 【数据获取】
-数据获取优先级：WebSearch（行业研究为主）→ tushare（公司财务/主营）→ akshare（财务指标补充）。
+
+数据获取优先级：WebSearch（行业研究为主）→ 统一脚本（公司财务/概况补充）。
 
 **第一步：以 WebSearch 为主获取行业产业链数据**
 
@@ -79,46 +90,34 @@
 - 行业协会报告、上市公司年报中的产业链描述
 - 胡润/福布斯/麦肯锡/高盛/中金公司行业研究报告
 
-**第二步：tushare 获取公司财务和主营构成**
+**第二步：使用统一脚本获取公司内部数据**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
+# 全量财务数据：三大报表 + 财务指标（ROE/毛利率/资产负债率/营收增速等）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py financials {{TICKER}} --years 5
+
+# 公司概况：主营业务/行业/市值/PE/PB
+uv run ~/.claude/skills/stock-analysis/scripts/main.py profile {{TICKER}}
+
+# 板块资金流（上下游景气度辅助判断）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type sector
 ```
 
-核心接口（tushare）：
-- `stock_company`：公司基本信息（了解主营业务/行业地位）
-- `fina_mainbz`：主营业务构成（按行业/产品/地区拆分营收占比）
-- `income`：利润表（判断上下游结算周期和议价能力）
-- `balancesheet`：资产负债表（应收/应付/存货判断供应链地位）
-- `fina_indicator`：财务指标（判断盈利能力和资产质量）
+数据源：A股 tushare→akshare，港股 akshare（东方财富接口）。港股财务数据自动完成科目名映射。
 
-**第三步：akshare 补充详细财务指标**
+**第三步：一键全量（替代上述三步，推荐）**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 并行获取行情+财务+概况
+uv run ~/.claude/skills/stock-analysis/scripts/main.py full {{TICKER}} --years 5 --kline-days 90
 ```
-
-核心接口（akshare）：
-- `stock_financial_analysis_indicator(symbol, start_year)`：财务指标（几十项，极详细）
-- `stock_financial_abstract(symbol)`：财务摘要（多期对比）
-- `stock_profit_sheet_by_report_em(symbol)`：利润表
-- `stock_balance_sheet_by_report_em(symbol)`：资产负债表
-- `stock_cash_flow_sheet_by_report_em(symbol)`：现金流量表
-
-**第四步：行业板块资金流辅助判断**
-
-```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
-```
-
-核心接口（akshare）：
-- `stock_sector_fund_flow_summary()`：行业板块资金流（判断上下游景气度）
 
 【强制输出要求】
 - 必须识别出公司前3大原材料及其价格驱动因素
 - 必须识别出公司前3大下游应用/客户类型
 - 必须给出产业链利润分布判断（哪端最强）
 - 必须量化传导时滞（快速/慢速）
+- 🆕 必须完成 Chokepoint 识别并给出评分（0-10分）
 - 报告末尾附上 Markdown 表格
 
 【禁止事项】
@@ -154,6 +153,8 @@ uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
 
 ### 九、产业链关键信息汇总表
 | 维度 | 具体内容 | 影响方向 | 影响程度 | 关键依据 |
+|------|---------|---------|---------|---------|
+| 🆕 Chokepoint 评分 | __/10 | — | — | — |
 
 ### 十、综合评级与操作建议
 **产业链最强环节：** [描述]

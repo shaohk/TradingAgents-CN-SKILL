@@ -19,50 +19,33 @@
 6. 主题/概念热度：该股涉及的主题是否处于风口
 
 【数据获取】
-数据获取优先级：tushare（宏观数据）→ akshare（资金流/板块）→ WebSearch（政策解读为主）。
 
-**第一步：优先用 tushare**
+数据获取优先级：统一脚本（宏观/资金流数据）→ WebSearch（政策解读为主）。
 
-```bash
-# 北向资金（沪深港通每日流向）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# GDP/CPI/PPI/PMI 宏观经济数据
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 社会融资/货币供应量
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# Shibor/LPR 利率数据
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# ST股票列表（判断是否为ST/风险警示股）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-```
-
-核心接口（tushare）：
-- `moneyflow_hsgt`：北向资金流向（字段：north_money/hgt/sgt）
-- `cn_gdp`：GDP 数据（字段：quarter/gdp_yoy/gdp_total）
-- `cn_cpi`：居民消费价格指数（字段：month/ym_last_year）
-- `cn_ppi`：工业生产者出厂价格指数（字段：month/ppi_yoy/ppi_month）
-- `cn_pmi`：采购经理指数（字段：MONTH）
-- `sf_month`：社会融资增量（字段：month/inc_month/inc_cumval/stk_endval）
-- `cn_m`：货币供应量（字段：month/m0/m1/m2 及同比增速）
-- `shibor`：上海银行间拆借利率
-- `shibor_lpr`：LPR 贷款基础利率（字段：date/1y/5y）
-- `st`：ST/风险警示股票列表
-
-**第二步：tushare 不可用时用 akshare**
+**第一步：使用统一脚本获取宏观和资金面数据**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 宏观经济全量数据：GDP/CPI/PPI/PMI/M2/社融/Shibor/LPR
+uv run ~/.claude/skills/stock-analysis/scripts/main.py macro --type all
+
+# 沪深港通资金流向（北向/南向汇总）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type hsgt
+
+# 南向资金持仓（港股通持股占比）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type south
+
+# 板块资金流（行业资金偏好）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type sector
+
+# 公司概况（行业/上市日期/市值，辅助判断政策受益程度）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py profile {{TICKER}}
 ```
 
-核心接口（akshare）：
-- `stock_hsgt_fund_flow_summary_em()`：沪深港通资金流向汇总
-- `stock_sector_fund_flow_summary()`：行业板块资金流
-- `stock_board_industry_name_em()`：申万行业板块（含涨跌幅/换手率/市值）
-- `stock_board_concept_name_em()`：东方财富概念板块
+数据源：tushare → akshare。A+H 股通用。
 
-**第三步：政策解读以 WebSearch 为主**
+**第二步：政策解读以 WebSearch 为主**
 
-搜索 "中国 宏观政策 最新" 或 "央行 货币政策 利率"
+搜索 "中国 新能源政策 2026" 或 "央行 货币政策 利率 LPR" 或 "港股 南向资金 2026"
 
 
 【中国特色考虑】

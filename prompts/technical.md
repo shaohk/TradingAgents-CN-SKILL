@@ -26,43 +26,34 @@
 - 报告末尾附上 Markdown 表格总结关键指标
 
 【数据获取】
-数据获取优先级：tushare（首选）→ akshare（备用）→ WebSearch（补充）。
 
-**第一步：优先用 tushare**
+数据获取优先级：统一脚本（首选）→ WebSearch（补充）。
 
-```bash
-# 近3个月日线（计算均线/MACD/RSI/BOLL）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 实时行情
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 周线/月线（判断中期/长期趋势）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-```
-
-核心接口（tushare）：
-- `daily`：日线行情，含 open/high/low/close/vol/amount/pct_chg
-- `weekly` / `monthly`：周线/月线（判断中期/长期趋势）
-- `adj_factor`：复权因子（计算真实收益率）
-- `pro_bar`：复权行情（前后复权可选）
-- `daily_basic`：每日指标，含换手率、PE、PB、市值等
-- `index_daily`：大盘指数（上证/深证/创业板）用于判断大盘趋势
-
-**第二步：tushare 不可用时用 akshare**
+**第一步：使用统一脚本获取行情 + 计算技术指标（首选）**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 获取近120日日K线（含前复权价/成交量），管道输入技术指标计算
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}} --kline daily --days 120 \
+  | uv run ~/.claude/skills/stock-analysis/scripts/compute_indicators.py
+
+# 获取实时行情（最新价/PE/PB/市值/股息率）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}}
+
+# 获取周线/月线数据（判断中长期趋势）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}} --kline weekly --days 180
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}} --kline monthly --days 365
 ```
 
-核心接口（akshare）：
-- `stock_zh_a_hist(symbol, period="daily")`：日线行情（前复权/后复权/不复权）
-- `stock_zh_a_spot_em()`：全市场实时行情（含价格/涨跌幅/成交量）
-- `stock_zh_a_hist(symbol, period="daily", start_date, end_date)`：历史日线
-- `stock_zh_a_hist(symbol, period="weekly/monthly")`：周线/月线
-- `stock_zh_a_hist(symbol, index_code)`：大盘指数（如 '000001' 上证指数）
+数据源自动 fallback：腾讯财经 → 东方财富 → akshare。A+H 股通用，无需 API Token。
 
-**第三步：均不可用时 WebSearch 补充**
+输出 JSON 字段：
+- K线：date/open/high/low/close/volume
+- 实时行情：price/prev_close/open/high/low/volume/amount/change_pct/pe/pb/market_cap/turnover_rate/dividend_yield
+- 技术指标：mas(MA5/10/20/60)、macd(DIF/DEA/hist/golden_cross)、rsi_14/rsi_6、bollinger(upper/mid/lower/bandwidth_pct/price_position_pct)、atr、kdj(K/D/J)、volume(ma5/ma20/signal)、trends(短期/中期/长期)、support_resistance(支撑/压力位)、summary(综合评分-10~+10)
 
-搜索 "股票 {{TICKER}} 今日股价" 或 "K线 均线 技术分析"
+**第二步：脚本不可用时 WebSearch 补充**
+
+搜索 "{{TICKER}} 股价 今日" 或 "{{TICKER}} K线 技术分析"
 
 【禁止事项】
 - 不能含糊其辞说"需要更多信息"

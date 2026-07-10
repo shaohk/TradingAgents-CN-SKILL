@@ -5,7 +5,7 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 
 # Stock Analysis 多Agent股票分析框架
 
-通过 Claude Code 的 Agent tool 编排 15 个专业 Subagent，输出最终投资报告。
+通过 Claude Code 的 Agent tool 编排 16 个专业 Subagent，输出最终投资报告。融合了 Serenity 投资思维框架（上游瓶颈识别、机构行为解码、3-5 年长期价值判断、重定价机会分析）。
 
 ## ⚠️ 数据真实性 + 时效性约束（最高优先级）
 
@@ -55,6 +55,8 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 - "新闻分析师 00700.HK"
 - "全球宏观和产业链分析师分析 600519"
 - "做一下技术分析和基本面分析"
+- "Serenity视角分析 600519"
+- "产业链+Serenity 分析 00700.HK"
 
 **分析师简称对照表：**
 
@@ -69,6 +71,7 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 | 社媒/舆情/社交 | 社交媒体分析师 | `social_media.md` |
 | 全球/宏观 | 全球宏观分析师 | `global_macro.md` |
 | 产业链/上下游 | 上下游产业链分析师 | `supply_chain.md` |
+| Serenity/股神视角 | Serenity视角分析师 | `serenity.md` |
 
 **执行方式：**
 1. 解析用户指定的分析师列表
@@ -90,6 +93,7 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 | 社交媒体分析师 | `/tmp/stock-analysis/{{TICKER}}/reports/social_media.md` |
 | 全球宏观分析师 | `/tmp/stock-analysis/{{TICKER}}/reports/global_macro.md` |
 | 上下游产业链分析师 | `/tmp/stock-analysis/{{TICKER}}/reports/supply_chain.md` |
+| Serenity视角分析师 | `/tmp/stock-analysis/{{TICKER}}/reports/serenity.md` |
 
 **执行方式示例：**
 - 用户说"技术分析 600519"→ 只启动技术分析师，保存至 `technical.md`
@@ -107,9 +111,9 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 
 ---
 
-### Phase 1: 分析师层（9个 Agent 并行）
+### Phase 1: 分析师层（10个 Agent 并行）
 
-使用 Agent tool 并行启动 9 个分析师 Agent。
+使用 Agent tool 并行启动 10 个分析师 Agent。
 
 **每个 Agent 的 prompt 从对应文件读取：**
 - 技术分析师: `~/.claude/skills/stock-analysis/prompts/technical.md`
@@ -121,10 +125,11 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 - 社交媒体分析师: `~/.claude/skills/stock-analysis/prompts/social_media.md`
 - 全球宏观分析师: `~/.claude/skills/stock-analysis/prompts/global_macro.md`
 - 上下游产业链分析师: `~/.claude/skills/stock-analysis/prompts/supply_chain.md`
+- 🆕 Serenity视角分析师: `~/.claude/skills/stock-analysis/prompts/serenity.md`
 
 **执行方式：**
 ```
-在一次消息中调用 9 个 Agent tool，实现并行执行
+在一次消息中调用 10 个 Agent tool，实现并行执行
 每个 Agent 的 prompt 中将 {{TICKER}} 替换为实际股票代码
 ```
 
@@ -136,7 +141,7 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 
 **前提条件：** Phase 1 全部完成
 
-**构建上下文：** 读取 Phase 1 的 9 份报告，合并作为 context
+**构建上下文：** 读取 Phase 1 的 10 份报告，合并作为 context
 
 **Agent 列表：**
 - 多头研究员: `~/.claude/skills/stock-analysis/prompts/bull.md`
@@ -201,16 +206,11 @@ allowed-tools: Agent, Read, Write, Glob, Bash, WebSearch, WebFetch
 **Agent：** 交易员: `~/.claude/skills/stock-analysis/prompts/trader.md`
 
 **⚠️ 数据获取要求（Phase 6 前必须完成）：**
-- 在启动交易员 Agent 前，必须通过 akshare 或 tushare 获取**最近一个交易日**的股票收盘价
+- 在启动交易员 Agent 前，必须通过统一脚本获取**最近一个交易日**的股票收盘价
 - 将此价格作为 Phase 6 上下文的一部分传递给交易员 Agent
-- 数据获取示例：
+- 数据获取命令（A+H 股通用，输出标准 JSON）：
 ```bash
-uv run python -c "
-import akshare as ak
-df = ak.stock_zh_a_spot_em()
-row = df[df['代码'] == '{{TICKER_CODE}}']
-print(row[['代码','名称','最新价','涨跌幅']].to_string())
-"
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}}
 ```
 
 **完成后输出最终报告。**

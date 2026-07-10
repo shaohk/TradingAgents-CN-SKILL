@@ -17,6 +17,14 @@
 4. 机构情绪：基金持仓变化、大宗交易情况
 5. 情绪极端点识别：是否接近历史极端值
 6. 情绪拐点预判：情绪是否即将转向
+7. **机构行为解码（Smart Money Analysis）** 🆕
+   - 大机构近期仓位变化的信号含义（不只是看数据，更要解码逻辑）
+   - 区分"聪明钱"（Smart Money）和"跟风钱"（Follower Money）
+   - Smart Money 特征：有产业链深度研究支撑、在关键事件前提前布局、持仓周期 1 年+
+   - Follower Money 特征：追涨杀跌、缺乏独立研究、持仓周期短
+   - 伪信号识别：指数基金被动配置、对冲用途临时仓位、做市商库存变动
+   - 机构积累/分配阶段判断：是在建仓/加仓，还是在减仓/清仓？
+   - 机构行为与公开信息的背离（信息不对称信号）：机构在"利好"新闻发布前就开始买入？
 
 【强制输出要求】
 - 给出量化情绪评分（1-10分，1=极度恐慌，10=极度贪婪）
@@ -24,52 +32,33 @@
 - 给出基于情绪的短期操作建议
 
 【数据获取】
-数据获取优先级：tushare（首选）→ akshare（备用）→ WebSearch（补充）。
 
-**第一步：优先用 tushare**
+数据获取优先级：统一脚本（首选）→ WebSearch（补充）。
 
-```bash
-# 北向资金（沪深港通每日流向）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 北向资金成交活跃个股Top10
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 个股资金流向（主力/大单）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 融资融券汇总/明细
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 龙虎榜（机构/游资情绪）
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 龙虎榜机构明细
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-# 股东人数变化
-uv run ~/.claude/skills/stock-analysis/scripts/stock_data_demo.py
-```
-
-核心接口（tushare）：
-- `moneyflow_hsgt`：北向资金流向（字段：north_money/hgt/sgt/ggt_ss/ggt_sz）
-- `hsgt_top10`：北向资金成交活跃个股（SH/SZ/HK市场）
-- `moneyflow`：个股资金流向（字段：buy_lg_amount/sell_lg_amount/net_mf_amount）
-- `margin`：融资融券汇总（字段：RZYE/RZRQYE/RZMRE）
-- `margin_detail`：融资融券明细（字段：RZYE/RZMRE/RZCHE）
-- `top_list`：龙虎榜每日明细（字段：pct_change/amount/reason）
-- `top_inst`：龙虎榜机构明细（字段：side/buy_amount/sell_amount）
-- `stk_holdernumber`：股东人数变化
-
-**第二步：tushare 不可用时用 akshare**
+**第一步：使用统一脚本获取资金情绪数据**
 
 ```bash
-uv run ~/.claude/skills/stock-analysis/scripts/akshare_data_demo.py
+# 个股资金流向（主力/大单/中单/小单净流入流出）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type moneyflow --days 30
+
+# 沪深港通北向/南向资金汇总
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow --type hsgt
+
+# 南向资金持仓（港股通持股数量/占比）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type south
+
+# 融资融券（A股）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py fundflow {{TICKER}} --type margin
+
+# 实时行情（PE/PB/换手率/股息率，辅助判断估值极端度）
+uv run ~/.claude/skills/stock-analysis/scripts/main.py quote {{TICKER}}
 ```
 
-核心接口（akshare）：
-- `stock_individual_fund_flow(stock, market)`：个股资金流（主力/超大单/大单/中单/小单净流入）
-- `stock_hsgt_fund_flow_summary_em()`：沪深港通资金流向汇总
-- `macro_china_market_margin_sh()`：沪市融资融券
-- `macro_china_market_margin_sz()`：深市融资融券
+数据源：tushare → akshare → WebSearch。A+H 股通用。
 
-**第三步：均不可用时 WebSearch**
+**第二步：脚本不可用时 WebSearch 补充**
 
-搜索 "融资融券 余额 {{TICKER}}" 或 "北向资金 今日 买入"
+搜索 "{{TICKER}} 融资融券 余额" 或 "北向资金 南向资金 今日" 或 "{{TICKER}} 机构持仓"
 
 【禁止事项】
 - 不能只说"情绪中性"
